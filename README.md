@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="https://raw.githubusercontent.com/ReadDX/ReadDX/main/docs/logo.png" width="300" alt="Read DX Logo">
+  <img src="https://github.com/Anastasia-Melissa/read-dx/blob/main/docs/logo.png" width="300" alt="Read DX Logo">
   <h1>Read DX</h1>
 </div>
 
@@ -32,4 +32,67 @@ Read DX — инструмент для предварительной обра�
 
 Характеристики описывают данные, но не заменяют их содержательного анализа. Типы данных определяются эвристически и могут ошибаться, если значения в столбце неоднородны. Чтобы правильно интерпретировать результаты, нужно знать контекст, в котором были собраны данные.
 
-именно запускается проект, поэтому не стал писать разделы об установке и использовании. Пришлите команды или пример вызова, и я добавлю эти разделы в том же стиле.
+## Архитектура
+
+Система состоит из трёх модулей и базы данных PostgreSQL.
+
+| Модуль | Технологии | Назначение |
+|---|---|---|
+| `splitter/` | Java 8, Maven | Разбор и сегментация: определение формата, потоковое деление файла на фрагменты, манифест `manifest.json` |
+| `service/` | Python, SQLAlchemy | HTTP API, очередь заданий, параллельное профилирование фрагментов, хранение результатов в PostgreSQL |
+| `ui/` | Java 8, Spring Boot 2.1, Thymeleaf | Веб-интерфейс: загрузка файлов, ход обработки, просмотр характеристик, скачивание фрагментов |
+
+Сервис вызывает модуль сегментации как отдельный процесс. Фрагменты записываются в UTF-8 в нормализованном виде (RFC 4180, со строкой заголовка), поэтому каждый из них можно использовать как самостоятельный CSV-файл. Затем фрагменты профилируются параллельно в пуле процессов, и частичные результаты сливаются. Медиана, частые значения и число уникальных значений для больших столбцов вычисляются приближённо (случайная выборка, ограниченный счётчик частот, HyperLogLog), и в результате это отмечено.
+
+## Запуск
+
+Нужен Docker с Compose.
+
+```bash
+docker compose up --build
+```
+
+- веб-интерфейс: <http://localhost:8080>
+- API и его документация: <http://localhost:8000/docs>
+
+Файлы, которые лежат в каталоге `./data/import`, можно зарегистрировать без загрузки по HTTP (вкладка «Файл на сервере» или `POST /datasets/import`). Это удобно для файлов в несколько гигабайт.
+
+## Использование API
+
+```bash
+# Загрузить файл (параметры формата необязательны: по умолчанию они определяются автоматически)
+curl -F file=@sales.csv -F chunk_size_mb=64 http://localhost:8000/datasets
+
+# Статус обработки и определённый формат
+curl http://localhost:8000/datasets/<id>
+
+# Характеристики столбцов (доступны после статуса completed)
+curl http://localhost:8000/datasets/<id>/profile
+
+# Список фрагментов и скачивание фрагмента
+curl http://localhost:8000/datasets/<id>/chunks
+curl -O http://localhost:8000/datasets/<id>/chunks/0/download
+```
+
+Модуль сегментации можно запускать и отдельно:
+
+```bash
+java -jar splitter/target/read-dx-splitter.jar --input sales.csv --output out/ --chunk-size-mb 64
+java -jar splitter/target/read-dx-splitter.jar --input sales.csv --detect-only
+```
+
+## Разработка
+
+```bash
+# Модуль сегментации и интерфейс (собираются под Java 8, подойдёт JDK 8 или 11)
+mvn -f splitter/pom.xml package
+mvn -f ui/pom.xml package
+
+# Сервис
+cd service
+python3 -m venv .venv && .venv/bin/pip install -e '.[dev]'
+.venv/bin/pytest                      # по умолчанию SQLite; для PostgreSQL задайте READDX_TEST_DATABASE_URL
+.venv/bin/uvicorn readdx.main:app --reload
+```
+
+Настройки сервиса задаются переменными окружения с префиксом `READDX_` (см. `service/readdx/config.py`), интерфейса — в `ui/src/main/resources/application.properties` (адрес API: `READDX_API_URL`).
