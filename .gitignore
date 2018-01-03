@@ -3,3 +3,12 @@
 
 .DS_Store
 .env*
+/.vscode
+
+## Сборка и окружение
+target/
+.venv/
+__pycache__/
+.pytest_cache/
+service/var/
+/data/
