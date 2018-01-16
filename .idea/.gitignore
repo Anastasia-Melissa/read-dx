@@ -1,0 +1,12 @@
+# Файлы, игнорируемые по умолчанию
+/shelf/
+/workspace.xml
+# Личные настройки Markdown
+/markdown.xml
+# Запросы HTTP-клиента редактора
+/httpRequests/
+# Игнорируемая папка с файлами запросов
+/queries/
+# Локальное хранилище источников данных
+/dataSources/
+/dataSources.local.xml

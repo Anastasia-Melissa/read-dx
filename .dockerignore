@@ -1,0 +1,11 @@
+.git
+.idea
+.vscode
+**/.DS_Store
+**/target
+**/.venv
+**/__pycache__
+**/.pytest_cache
+service/var
+data
+docs
