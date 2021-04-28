@@ -39,7 +39,7 @@ Read DX — инструмент для предварительной обра�
 | Модуль | Технологии | Назначение |
 |---|---|---|
 | `splitter/` | Java 8, Maven | Разбор и сегментация: определение формата, потоковое деление файла на фрагменты, манифест `manifest.json` |
-| `service/` | Python, SQLAlchemy | HTTP API, очередь заданий, параллельное профилирование фрагментов, хранение результатов в PostgreSQL |
+| `service/` | Python 3.8, FastAPI 0.45, SQLAlchemy 1.3 | HTTP API, очередь заданий, параллельное профилирование фрагментов, хранение результатов в PostgreSQL |
 | `ui/` | Java 8, Spring Boot 2.1, Thymeleaf | Веб-интерфейс: загрузка файлов, ход обработки, просмотр характеристик, скачивание фрагментов |
 
 Сервис вызывает модуль сегментации как отдельный процесс. Фрагменты записываются в UTF-8 в нормализованном виде (RFC 4180, со строкой заголовка), поэтому каждый из них можно использовать как самостоятельный CSV-файл. Затем фрагменты профилируются параллельно в пуле процессов, и частичные результаты сливаются. Медиана, частые значения и число уникальных значений для больших столбцов вычисляются приближённо (случайная выборка, ограниченный счётчик частот, HyperLogLog), и в результате это отмечено.
@@ -90,9 +90,9 @@ mvn -f ui/pom.xml package
 
 # Сервис
 cd service
-python3 -m venv .venv && .venv/bin/pip install -e '.[dev]'
+python3.8 -m venv .venv && .venv/bin/pip install -e '.[dev]'
 .venv/bin/pytest                      # по умолчанию SQLite; для PostgreSQL задайте READDX_TEST_DATABASE_URL
-.venv/bin/uvicorn readdx.main:app --reload
+.venv/bin/hypercorn readdx.main:app --bind 127.0.0.1:8000 --reload
 ```
 
 Настройки сервиса задаются переменными окружения с префиксом `READDX_` (см. `service/readdx/config.py`), интерфейса — в `ui/src/main/resources/application.properties` (адрес API: `READDX_API_URL`).

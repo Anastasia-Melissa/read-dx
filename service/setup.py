@@ -1,0 +1,43 @@
+from setuptools import find_packages, setup
+
+
+setup(
+    name="read-dx-service",
+    version="0.1.0",
+    description="Read DX CSV profiling service",
+    packages=find_packages(),
+    python_requires=">=3.8,<3.9",
+    install_requires=[
+        "fastapi==0.45.0",
+        "hypercorn==0.9.0",
+        "starlette==0.12.9",
+        "h11==0.9.0",
+        "h2==3.1.1",
+        "hpack==3.0.0",
+        "hyperframe==5.2.0",
+        "priority==1.3.0",
+        "toml==0.10.0",
+        "typing-extensions==3.7.4.1",
+        "wsproto==0.15.0",
+        "six==1.13.0",
+        "SQLAlchemy==1.3.12",
+        "psycopg2-binary==2.8.4",
+        "pydantic==1.3",
+        "python-multipart==0.0.5",
+        "python-dotenv==0.10.3",
+        "aiofiles==0.4.0",
+    ],
+    extras_require={"dev": [
+        "pytest==5.3.2",
+        "requests==2.22.0",
+        "attrs==19.3.0",
+        "py==1.8.0",
+        "more-itertools==8.0.2",
+        "wcwidth==0.1.7",
+        "packaging==19.2",
+        "pyparsing==2.4.5",
+        "pluggy==0.13.1",
+        "certifi==2019.11.28",
+        "urllib3==1.25.7",
+    ]},
+)
