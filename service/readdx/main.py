@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 
 from fastapi import FastAPI
+from fastapi.openapi.docs import get_swagger_ui_html
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 from sqlalchemy import text
@@ -25,6 +26,8 @@ def create_app(settings: Settings | None = None, *, runner_factory=JobRunner) ->
         title="Read DX",
         version=__version__,
         description="Предварительная обработка CSV-файлов большого объёма: разбор, сегментация, профилирование.",
+        docs_url=None,
+        redoc_url=None,
     )
 
     @app.on_event("startup")
@@ -49,6 +52,15 @@ def create_app(settings: Settings | None = None, *, runner_factory=JobRunner) ->
         app.state.engine.dispose()
 
     app.include_router(datasets_router, prefix="/datasets", tags=["datasets"])
+
+    @app.get("/docs", include_in_schema=False)
+    def swagger_ui(request: Request):
+        return get_swagger_ui_html(
+            openapi_url=request.scope.get("root_path", "") + app.openapi_url,
+            title="Read DX — API",
+            swagger_js_url="https://cdn.jsdelivr.net/npm/swagger-ui-dist@3.24.3/swagger-ui-bundle.js",
+            swagger_css_url="https://cdn.jsdelivr.net/npm/swagger-ui-dist@3.24.3/swagger-ui.css",
+        )
 
     @app.get("/health", tags=["service"])
     def health(request: Request) -> JSONResponse:

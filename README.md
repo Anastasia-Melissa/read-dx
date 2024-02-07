@@ -53,7 +53,8 @@ docker compose up --build
 ```
 
 - веб-интерфейс: <http://localhost:8080>
-- API и его документация: <http://localhost:8000/docs>
+- интерактивная документация API (Swagger UI 3.24.3 / OpenAPI 3.0): <http://localhost:8000/docs>
+- схема API: <http://localhost:8000/openapi.json>
 
 Файлы, которые лежат в каталоге `./data/import`, можно зарегистрировать без загрузки по HTTP (вкладка «Файл на сервере» или `POST /datasets/import`). Это удобно для файлов в несколько гигабайт.
 
