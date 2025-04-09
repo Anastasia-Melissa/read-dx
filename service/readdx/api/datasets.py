@@ -109,7 +109,21 @@ def upload_dataset(
     target = target_dir / "source.csv"
     try:
         with target.open("wb") as out:
-            shutil.copyfileobj(file.file, out, _COPY_BUFFER)
+            copied = 0
+            while True:
+                read_size = _COPY_BUFFER
+                if settings.max_upload_bytes is not None:
+                    read_size = min(read_size, settings.max_upload_bytes - copied + 1)
+                block = file.file.read(read_size)
+                if not block:
+                    break
+                copied += len(block)
+                if settings.max_upload_bytes is not None and copied > settings.max_upload_bytes:
+                    raise HTTPException(
+                        status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                        f"Размер файла превышает лимит {settings.max_upload_bytes} байт",
+                    )
+                out.write(block)
     except Exception:
         shutil.rmtree(target_dir, ignore_errors=True)
         raise

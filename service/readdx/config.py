@@ -28,6 +28,8 @@ class Settings(BaseSettings):
     # Каталог, файлы из которого можно регистрировать без загрузки по HTTP.
     # Если не задан, импорт по пути отключён.
     import_dir: Optional[Path] = None
+    # Максимальный размер загружаемого файла в байтах; None — без ограничения.
+    max_upload_bytes: Optional[int] = Field(default=None, ge=1)
 
     # Модуль сегментации на Java
     java_bin: str = "java"
