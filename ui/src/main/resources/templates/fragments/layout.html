@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<!--/* Общие фрагменты страниц: заголовок, навигация, сообщения, подвал. */-->
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <title th:text="${title} + ' — Read DX'">Read DX</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/4.3.1/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+
+<nav th:fragment="navbar" class="navbar navbar-expand navbar-dark bg-dark mb-4">
+    <div class="container">
+        <a class="navbar-brand font-weight-bold" th:href="@{/datasets}">Read DX</a>
+        <ul class="navbar-nav mr-auto">
+            <li class="nav-item"><a class="nav-link" th:href="@{/datasets}">Наборы данных</a></li>
+        </ul>
+        <span class="navbar-text small d-none d-md-inline">Предварительная обработка больших CSV-файлов</span>
+    </div>
+</nav>
+
+<div th:fragment="flash">
+    <div th:if="${flashSuccess}" class="alert alert-success alert-dismissible fade show" role="alert">
+        <span th:text="${flashSuccess}">Успех</span>
+        <button type="button" class="close" data-dismiss="alert" aria-label="Закрыть"><span aria-hidden="true">&times;</span></button>
+    </div>
+    <div th:if="${flashError}" class="alert alert-danger alert-dismissible fade show" role="alert">
+        <span th:text="${flashError}">Ошибка</span>
+        <button type="button" class="close" data-dismiss="alert" aria-label="Закрыть"><span aria-hidden="true">&times;</span></button>
+    </div>
+</div>
+
+<th:block th:fragment="scripts">
+    <footer class="container text-muted small py-4 mt-4 border-top">
+        Read DX · характеристики описывают данные, но не заменяют их содержательного анализа
+    </footer>
+    <script th:src="@{/webjars/jquery/3.4.1/jquery.min.js}"></script>
+    <script th:src="@{/webjars/bootstrap/4.3.1/js/bootstrap.bundle.min.js}"></script>
+    <script th:src="@{/js/app.js}"></script>
+</th:block>
+
+</body>
+</html>

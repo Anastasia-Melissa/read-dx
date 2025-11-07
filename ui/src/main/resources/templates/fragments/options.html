@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<!--/* Поля параметров обработки, общие для форм загрузки и импорта. Ожидает th:object формы. */-->
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="fields(prefix)" class="form-row">
+    <div class="form-group col-md-3">
+        <label th:for="${prefix} + '-chunk'">Размер фрагмента, МБ</label>
+        <input type="number" min="1" max="4096" class="form-control form-control-sm"
+               th:id="${prefix} + '-chunk'" th:field="*{chunkSizeMb}" placeholder="по умолчанию">
+    </div>
+    <div class="form-group col-md-3">
+        <label th:for="${prefix} + '-encoding'">Кодировка</label>
+        <input type="text" class="form-control form-control-sm" list="encodings"
+               th:id="${prefix} + '-encoding'" th:field="*{encoding}" placeholder="автоматически">
+    </div>
+    <div class="form-group col-md-3">
+        <label th:for="${prefix} + '-delimiter'">Разделитель</label>
+        <select class="form-control form-control-sm" th:id="${prefix} + '-delimiter'" th:field="*{delimiter}">
+            <option value="">автоматически</option>
+            <option value="comma">запятая ( , )</option>
+            <option value="semicolon">точка с запятой ( ; )</option>
+            <option value="tab">табуляция</option>
+            <option value="pipe">вертикальная черта ( | )</option>
+        </select>
+    </div>
+    <div class="form-group col-md-3">
+        <label th:for="${prefix} + '-header'">Строка заголовка</label>
+        <select class="form-control form-control-sm" th:id="${prefix} + '-header'" th:field="*{header}">
+            <option value="auto">определить</option>
+            <option value="yes">есть</option>
+            <option value="no">нет</option>
+        </select>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,57 @@
+/* Дополнительные стили Read DX поверх Bootstrap 4 */
+
+body {
+    background-color: #f5f6f8;
+}
+
+.cell-name {
+    max-width: 320px;
+}
+
+.table-kv th {
+    width: 45%;
+    font-weight: normal;
+    color: #6c757d;
+}
+
+.profile-table .js-toggle-row {
+    cursor: pointer;
+}
+
+.profile-table .js-toggle-row.open .toggle-caret {
+    display: inline-block;
+    transform: rotate(90deg);
+}
+
+.profile-table .detail-row > td {
+    background-color: #fbfbfc;
+    border-top: 0;
+}
+
+.bars td {
+    padding: 0.1rem 0.3rem;
+    vertical-align: middle;
+}
+
+.bars .bar-label {
+    width: 40%;
+    font-size: 0.85rem;
+}
+
+.bars .bar-cell {
+    width: 45%;
+}
+
+.bars .bar {
+    height: 0.7rem;
+    background-color: #4e79a7;
+    border-radius: 2px;
+}
+
+.bars .bar.bar-alt {
+    background-color: #59a14f;
+}
+
+pre.text-wrap {
+    white-space: pre-wrap;
+}
