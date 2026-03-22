@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="fragments/layout :: head('Наборы данных')"></head>
+<body>
+<nav th:replace="fragments/layout :: navbar"></nav>
+
+<main class="container">
+    <div th:replace="fragments/layout :: flash"></div>
+
+    <datalist id="encodings">
+        <option value="UTF-8"></option>
+        <option value="windows-1251"></option>
+        <option value="KOI8-R"></option>
+        <option value="windows-1252"></option>
+        <option value="ISO-8859-1"></option>
+        <option value="UTF-16LE"></option>
+    </datalist>
+
+    <div class="card mb-4">
+        <div class="card-header p-0 border-bottom-0">
+            <ul class="nav nav-tabs card-header-tabs m-0" role="tablist">
+                <li class="nav-item">
+                    <a class="nav-link active" data-toggle="tab" href="#tab-upload" role="tab">Загрузить файл</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" data-toggle="tab" href="#tab-import" role="tab">Файл на сервере</a>
+                </li>
+            </ul>
+        </div>
+        <div class="card-body tab-content">
+            <form id="tab-upload" class="tab-pane fade show active js-upload-form" method="post"
+                  enctype="multipart/form-data" th:action="@{/datasets/upload}" th:object="${uploadForm}">
+                <div class="form-group">
+                    <div class="custom-file">
+                        <input type="file" class="custom-file-input" id="upload-file" name="file"
+                               accept=".csv,.tsv,.txt,text/csv,text/plain" required>
+                        <label class="custom-file-label" for="upload-file">Выберите CSV-файл</label>
+                    </div>
+                </div>
+                <div th:replace="fragments/options :: fields('upload')"></div>
+                <div class="progress mb-3 d-none js-upload-progress">
+                    <div class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width: 0"></div>
+                </div>
+                <button type="submit" class="btn btn-primary">Загрузить и обработать</button>
+                <small class="form-text text-muted">
+                    Формат определяется автоматически. Явно заданные параметры имеют приоритет над эвристиками.
+                </small>
+            </form>
+
+            <form id="tab-import" class="tab-pane fade" method="post"
+                  th:action="@{/datasets/import}" th:object="${importForm}">
+                <div class="form-group">
+                    <label for="import-path">Путь относительно каталога импорта сервиса</label>
+                    <input type="text" class="form-control" id="import-path" th:field="*{path}"
+                           placeholder="например, exports/2019/clients.csv" required>
+                    <small class="form-text text-muted">
+                        Файл не копируется: подходит для очень больших файлов, уже лежащих на сервере.
+                    </small>
+                </div>
+                <div th:replace="fragments/options :: fields('import')"></div>
+                <button type="submit" class="btn btn-primary">Зарегистрировать</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="d-flex align-items-center mb-2">
+        <h4 class="mb-0 mr-auto">Наборы данных</h4>
+        <form class="form-inline" method="get" th:action="@{/datasets}">
+            <label class="sr-only" for="status-filter">Статус</label>
+            <select id="status-filter" name="status" class="custom-select custom-select-sm js-autosubmit">
+                <option value="" th:selected="${statusFilter == null or statusFilter == ''}">Все статусы</option>
+                <option th:each="s : ${ {'pending','splitting','profiling','completed','failed'} }"
+                        th:value="${s}" th:text="${@fmt.statusLabel(s)}"
+                        th:selected="${s == statusFilter}">статус</option>
+            </select>
+        </form>
+    </div>
+
+    <div th:if="${listError}" class="alert alert-warning" th:text="${listError}">Ошибка</div>
+
+    <div class="table-responsive" th:unless="${#lists.isEmpty(datasets.items)}">
+        <table class="table table-sm table-hover bg-white border">
+            <thead class="thead-light">
+            <tr>
+                <th>Файл</th>
+                <th class="text-right">Размер</th>
+                <th>Статус</th>
+                <th class="text-right">Записей</th>
+                <th class="text-right">Столбцов</th>
+                <th>Добавлен</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="d : ${datasets.items}">
+                <td class="text-truncate cell-name">
+                    <a th:href="@{/datasets/{id}(id=${d.id})}" th:text="${d.originalName}" th:title="${d.originalName}">file.csv</a>
+                </td>
+                <td class="text-right text-nowrap" th:text="${@fmt.bytes(d.sizeBytes)}">1 МБ</td>
+                <td><span class="badge" th:classappend="${@fmt.statusBadge(d.status)}"
+                          th:text="${@fmt.statusLabel(d.status)}">статус</span></td>
+                <td class="text-right" th:text="${@fmt.number(d.rowCount)}">0</td>
+                <td class="text-right" th:text="${d.columnCount != null ? d.columnCount : '—'}">0</td>
+                <td class="text-nowrap" th:text="${@fmt.dateTime(d.createdAt)}">дата</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <p class="text-muted" th:if="${#lists.isEmpty(datasets.items) and listError == null}">
+        Наборов данных пока нет. Загрузите первый CSV-файл.
+    </p>
+
+    <nav th:if="${datasets.pageCount > 1}">
+        <ul class="pagination pagination-sm">
+            <li class="page-item" th:classappend="${!datasets.hasPrevious} ? 'disabled'">
+                <a class="page-link" th:href="@{/datasets(page=${datasets.page - 1},status=${statusFilter})}">&laquo; Назад</a>
+            </li>
+            <li class="page-item disabled">
+                <span class="page-link" th:text="${datasets.page + 1} + ' из ' + ${datasets.pageCount}">1 из 1</span>
+            </li>
+            <li class="page-item" th:classappend="${!datasets.hasNext} ? 'disabled'">
+                <a class="page-link" th:href="@{/datasets(page=${datasets.page + 1},status=${statusFilter})}">Вперёд &raquo;</a>
+            </li>
+        </ul>
+    </nav>
+</main>
+
+<th:block th:replace="fragments/layout :: scripts"></th:block>
+</body>
+</html>

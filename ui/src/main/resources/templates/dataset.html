@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="fragments/layout :: head(${dataset.originalName})"></head>
+<body>
+<nav th:replace="fragments/layout :: navbar"></nav>
+
+<main class="container"
+      th:attr="data-status-url=@{/datasets/{id}/status(id=${dataset.id})},data-active=${dataset.active},data-poll-interval=${pollIntervalMs}">
+    <div th:replace="fragments/layout :: flash"></div>
+
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb bg-transparent px-0 py-1 mb-2">
+            <li class="breadcrumb-item"><a th:href="@{/datasets}">Наборы данных</a></li>
+            <li class="breadcrumb-item active text-truncate" th:text="${dataset.originalName}">file.csv</li>
+        </ol>
+    </nav>
+
+    <div class="d-flex align-items-start mb-3">
+        <div class="mr-auto">
+            <h3 class="mb-1 text-break" th:text="${dataset.originalName}">file.csv</h3>
+            <span class="badge js-status-badge" th:classappend="${@fmt.statusBadge(dataset.status)}"
+                  th:text="${@fmt.statusLabel(dataset.status)}">статус</span>
+            <span class="spinner-border spinner-border-sm text-info ml-1 align-middle" th:if="${dataset.active}" role="status"></span>
+            <small class="text-muted ml-2" th:text="'ID ' + ${dataset.id}">id</small>
+        </div>
+        <form method="post" th:action="@{/datasets/{id}/delete(id=${dataset.id})}" th:unless="${dataset.active}"
+              class="js-confirm" data-confirm="Удалить набор данных вместе с фрагментами?">
+            <button type="submit" class="btn btn-outline-danger btn-sm">Удалить</button>
+        </form>
+    </div>
+
+    <div class="alert alert-danger" th:if="${dataset.failed}">
+        <strong>Обработка завершилась ошибкой.</strong>
+        <pre class="mb-0 mt-2 small text-wrap" th:text="${dataset.error}">ошибка</pre>
+    </div>
+    <div class="alert alert-info" th:if="${dataset.active}">
+        Набор обрабатывается. Страница обновится автоматически, когда профиль будет готов.
+    </div>
+
+    <!-- Сводка: этапы «Разбор» и «Сегментация» -->
+    <div class="row">
+        <div class="col-md-6 mb-3">
+            <div class="card h-100">
+                <div class="card-header">Формат файла</div>
+                <div class="card-body p-0">
+                    <table class="table table-sm mb-0 table-kv">
+                        <tr><th>Кодировка</th><td th:text="${dataset.dialect.encoding ?: '—'}">UTF-8</td></tr>
+                        <tr><th>Разделитель</th><td th:text="${@fmt.symbol(dataset.dialect.delimiter)}">,</td></tr>
+                        <tr><th>Кавычка</th><td th:text="${@fmt.symbol(dataset.dialect.quoteChar)}">"</td></tr>
+                        <tr>
+                            <th>Экранирование</th>
+                            <td th:text="${dataset.dialect.escapeChar == null ? '—' : (dataset.dialect.escapeChar == dataset.dialect.quoteChar ? 'удвоение кавычки' : @fmt.symbol(dataset.dialect.escapeChar))}">удвоение</td>
+                        </tr>
+                        <tr>
+                            <th>Строка заголовка</th>
+                            <td th:text="${dataset.dialect.hasHeader == null ? '—' : (dataset.dialect.hasHeader ? 'есть' : 'нет')}">есть</td>
+                        </tr>
+                        <tr th:unless="${#maps.isEmpty(dataset.options)}">
+                            <th>Задано вручную</th>
+                            <td class="small text-muted"
+                                th:text="${#strings.listJoin(dataset.options.keySet(), ', ')}">encoding</td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 mb-3">
+            <div class="card h-100">
+                <div class="card-header">Объём и сегментация</div>
+                <div class="card-body p-0">
+                    <table class="table table-sm mb-0 table-kv">
+                        <tr><th>Размер файла</th><td th:text="${@fmt.bytes(dataset.sizeBytes)}">1 МБ</td></tr>
+                        <tr><th>Записей</th><td th:text="${@fmt.number(dataset.rowCount)}">0</td></tr>
+                        <tr><th>Столбцов</th><td th:text="${dataset.columnCount ?: '—'}">0</td></tr>
+                        <tr>
+                            <th>Нерегулярных записей</th>
+                            <td>
+                                <span th:text="${@fmt.number(dataset.irregularRowCount)}">0</span>
+                                <small class="text-muted" th:if="${dataset.irregularRowCount != null and dataset.irregularRowCount > 0}">
+                                    (число полей отличается от числа столбцов)
+                                </small>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>Фрагментов</th>
+                            <td th:text="${dataset.chunkCount != null ? dataset.chunkCount + ' по ~' + dataset.chunkSizeMb + ' МБ' : '—'}">0</td>
+                        </tr>
+                        <tr>
+                            <th>Время</th>
+                            <td th:text="'сегментация ' + ${@fmt.duration(dataset.splitMillis)} + ', профилирование ' + ${@fmt.duration(dataset.profileMillis)}">—</td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Этап «Профилирование» -->
+    <th:block th:if="${profile != null}">
+        <h4 class="mt-2">Характеристики столбцов</h4>
+        <p class="text-muted small mb-2">
+            Ключи-кандидаты:
+            <th:block th:if="${#lists.isEmpty(profile.keyCandidates)}">не найдены</th:block>
+            <span th:each="k : ${profile.keyCandidates}" class="badge badge-warning mr-1" th:text="${k}">id</span>
+        </p>
+
+        <div class="table-responsive">
+            <table class="table table-sm bg-white border profile-table">
+                <thead class="thead-light">
+                <tr>
+                    <th>#</th>
+                    <th>Столбец</th>
+                    <th>Тип</th>
+                    <th class="text-right">Пропуски</th>
+                    <th class="text-right">Уникальных</th>
+                    <th></th>
+                </tr>
+                </thead>
+                <tbody>
+                <th:block th:each="c : ${profile.columns}">
+                    <tr class="js-toggle-row" th:attr="data-target='#col-' + ${c.position}">
+                        <td class="text-muted" th:text="${c.position + 1}">1</td>
+                        <td class="text-break">
+                            <strong th:text="${c.name}">name</strong>
+                            <span th:if="${c.keyCandidate}" class="badge badge-warning ml-1" title="Все значения уникальны, пропусков нет">ключ</span>
+                        </td>
+                        <td>
+                            <span th:text="${@fmt.typeLabel(c.inferredType)}">тип</span>
+                            <small class="text-muted" th:if="${c.typeConfidence < 1.0 and c.inferredType != 'unknown'}"
+                                   th:text="'(' + ${@fmt.percent(c.typeConfidence)} + ')'"
+                                   title="Доля значений, соответствующих типу">(99 %)</small>
+                        </td>
+                        <td class="text-right text-nowrap">
+                            <span th:text="${@fmt.number(c.missing.count)}">0</span>
+                            <small class="text-muted" th:text="'· ' + ${@fmt.percent(c.missing.ratio)}">0 %</small>
+                        </td>
+                        <td class="text-right text-nowrap">
+                            <span th:text="${(c.distinct.exact ? '' : '≈ ') + @fmt.number(c.distinct.count)}">0</span>
+                        </td>
+                        <td class="text-right"><span class="toggle-caret">▸</span></td>
+                    </tr>
+                    <tr class="detail-row d-none" th:id="'col-' + ${c.position}">
+                        <td></td>
+                        <td colspan="5">
+                            <div class="row py-2">
+                                <!-- Числовые характеристики -->
+                                <div class="col-md-5" th:if="${c.numeric != null}">
+                                    <h6>Числовые характеристики</h6>
+                                    <table class="table table-sm table-borderless mb-0 table-kv">
+                                        <tr><th>Минимум</th><td th:text="${@fmt.real(c.numeric.min)}">0</td></tr>
+                                        <tr><th>Максимум</th><td th:text="${@fmt.real(c.numeric.max)}">0</td></tr>
+                                        <tr><th>Среднее</th><td th:text="${@fmt.real(c.numeric.mean)}">0</td></tr>
+                                        <tr>
+                                            <th>Медиана</th>
+                                            <td>
+                                                <span th:text="${@fmt.real(c.numeric.median)}">0</span>
+                                                <small class="text-muted" th:if="${c.numeric.medianExact != null and !c.numeric.medianExact}">(оценка по выборке)</small>
+                                            </td>
+                                        </tr>
+                                        <tr><th>Станд. отклонение</th><td th:text="${@fmt.real(c.numeric.stddev)}">0</td></tr>
+                                    </table>
+                                </div>
+
+                                <!-- Дата и время -->
+                                <div class="col-md-5" th:if="${c.datetime != null}">
+                                    <h6>Диапазон дат</h6>
+                                    <table class="table table-sm table-borderless mb-0 table-kv">
+                                        <tr><th>С</th><td th:text="${c.datetime.min ?: '—'}">—</td></tr>
+                                        <tr><th>По</th><td th:text="${c.datetime.max ?: '—'}">—</td></tr>
+                                    </table>
+                                </div>
+
+                                <!-- Категориальные характеристики -->
+                                <th:block th:if="${c.categorical != null}">
+                                    <div class="col-md-7">
+                                        <h6>
+                                            Наиболее частые значения
+                                            <small class="text-muted" th:unless="${c.categorical.topValuesExact}">(приближённо)</small>
+                                        </h6>
+                                        <table class="table table-sm table-borderless mb-0 bars">
+                                            <tr th:each="v : ${c.categorical.topValues}">
+                                                <td class="bar-label text-break" th:text="${@fmt.value(v.value)}">значение</td>
+                                                <td class="bar-cell">
+                                                    <div class="bar" th:style="'width:' + ${@fmt.barWidth(v.count, c.categorical.maxTopCount)} + '%'"></div>
+                                                </td>
+                                                <td class="text-right text-nowrap small" th:text="${@fmt.number(v.count)}">0</td>
+                                            </tr>
+                                        </table>
+                                    </div>
+                                    <div class="col-md-5">
+                                        <h6>Длина строк</h6>
+                                        <p class="small text-muted mb-1"
+                                           th:text="'мин. ' + ${c.categorical.length.min ?: '—'} + ', макс. ' + ${c.categorical.length.max ?: '—'} + ', среднее ' + ${@fmt.real(c.categorical.length.mean)}">…</p>
+                                        <table class="table table-sm table-borderless mb-0 bars">
+                                            <tr th:each="b : ${c.categorical.length.histogram}">
+                                                <td class="bar-label text-nowrap small"
+                                                    th:text="${b.from == b.to ? b.from : b.from + '–' + b.to}">1–3</td>
+                                                <td class="bar-cell">
+                                                    <div class="bar bar-alt" th:style="'width:' + ${@fmt.barWidth(b.count, c.categorical.length.maxBucketCount)} + '%'"></div>
+                                                </td>
+                                                <td class="text-right text-nowrap small" th:text="${@fmt.number(b.count)}">0</td>
+                                            </tr>
+                                        </table>
+                                    </div>
+                                </th:block>
+
+                                <!-- Распределение значений по типам -->
+                                <div class="col-12 mt-2" th:unless="${#maps.isEmpty(c.typeCounts)}">
+                                    <small class="text-muted">
+                                        Значения по типам:
+                                        <span th:each="e, it : ${c.typeCounts}"
+                                              th:text="${@fmt.typeLabel(e.key)} + ' — ' + ${@fmt.number(e.value)} + (${it.last} ? '' : ', ')">тип — 0</span>
+                                    </small>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                </th:block>
+                </tbody>
+            </table>
+        </div>
+    </th:block>
+
+    <!-- Фрагменты -->
+    <th:block th:unless="${#lists.isEmpty(chunks)}">
+        <h4 class="mt-4">Фрагменты</h4>
+        <p class="text-muted small">Каждый фрагмент — самостоятельный CSV в UTF-8 со строкой заголовка.</p>
+        <div class="table-responsive">
+            <table class="table table-sm bg-white border">
+                <thead class="thead-light">
+                <tr>
+                    <th>#</th>
+                    <th class="text-right">Первая запись</th>
+                    <th class="text-right">Записей</th>
+                    <th class="text-right">Размер</th>
+                    <th></th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="ch : ${chunks}">
+                    <td th:text="${ch.index}">0</td>
+                    <td class="text-right" th:text="${@fmt.number(ch.firstRow)}">0</td>
+                    <td class="text-right" th:text="${@fmt.number(ch.rowCount)}">0</td>
+                    <td class="text-right" th:text="${@fmt.bytes(ch.byteSize)}">0</td>
+                    <td class="text-right">
+                        <a class="btn btn-link btn-sm py-0"
+                           th:href="@{/datasets/{id}/chunks/{index}(id=${dataset.id},index=${ch.index})}">скачать</a>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </th:block>
+
+    <p class="text-muted small mt-3"
+       th:text="'Добавлен ' + ${@fmt.dateTime(dataset.createdAt)} + ', начало обработки ' + ${@fmt.dateTime(dataset.startedAt)} + ', завершение ' + ${@fmt.dateTime(dataset.finishedAt)}">…</p>
+</main>
+
+<th:block th:replace="fragments/layout :: scripts"></th:block>
+</body>
+</html>
