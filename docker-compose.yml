@@ -1,0 +1,62 @@
+# Полный стенд Read DX: PostgreSQL + сервис профилирования (FastAPI + Java) + веб-интерфейс (Spring Boot).
+#   docker compose up --build
+# Интерфейс: http://localhost:8080, API: http://localhost:8000/docs
+# Файлы для импорта без загрузки кладите в ./data/import.
+
+services:
+  postgres:
+    image: postgres:10.11-alpine
+    platform: linux/amd64
+    environment:
+      POSTGRES_USER: readdx
+      POSTGRES_PASSWORD: readdx
+      POSTGRES_DB: readdx
+    volumes:
+      - pgdata_2017:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U readdx -d readdx"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    platform: linux/amd64
+    build:
+      context: .
+      dockerfile: service/Dockerfile
+    environment:
+      READDX_DATABASE_URL: postgresql+psycopg2://readdx:readdx@postgres:5432/readdx
+      READDX_IMPORT_DIR: /data/import
+      READDX_JAVA_OPTS: -Xmx512m
+    volumes:
+      - storage:/data/storage
+      - ./data/import:/data/import:ro
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  ui:
+    platform: linux/amd64
+    build:
+      context: .
+      dockerfile: ui/Dockerfile
+    environment:
+      READDX_API_URL: http://api:8000
+    ports:
+      - "8080:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  pgdata_2017:
+  storage:
